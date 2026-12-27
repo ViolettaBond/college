@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  ANALYST
+  DIRECTOR
+}
+
+model User {
+  id               String     @id @default(uuid())
+  email            String     @unique
+  passwordHash     String
+  role             Role       @default(TEACHER)
+  fullName         String
+  position         String     @default("")
+  department       String     @default("")
+  permissions      String[]   @default([])
+  createdAt        DateTime   @default(now())
+  passwordResetTokens PasswordResetToken[]
+  grades           Grade[]
+  createdPractices Practice[]
+  attendanceRecords AttendanceRecord[] @relation("AttendanceCreator")
+  @@index([department])
+  @@map("users")
+}
+
+model Student {
+  id        String       @id @default(uuid())
+  fio       String
+  groupName String       @default("")
+  specialty String       @default("")
+  department String      @default("")
+  profile   String       @default("")
+  createdAt DateTime     @default(now())
+  grades    Grade[]
+  practices Practice[]
+  gia       GiaResult[]
+  attendance AttendanceRecord[]
+  @@unique([fio, groupName])
+  @@index([groupName])
+  @@index([department])
+  @@map("students")
+}
+
+model Grade {
+  id             String   @id @default(uuid())
+  studentId      String
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYear   String
+  semester       String   @default("")
+  discipline     String
+  teacherId      String?
+  teacher        User?    @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  teacherName    String   @default("")
+  assessmentDate DateTime?
+  grade          Int
+  createdAt      DateTime @default(now())
+  @@index([academicYear, discipline])
+  @@map("grades")
+}
+
+model Practice {
+  id                   String   @id @default(uuid())
+  studentId            String
+  student              Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYear         String
+  professionalModule   String   @default("")
+  practiceType         String   @default("Учебная")
+  practiceName         String
+  hours                Int      @default(0)
+  startDate            DateTime?
+  endDate              DateTime?
+  base                 String   @default("")
+  admitted             Boolean  @default(true)
+  startedOnTime        Boolean  @default(true)
+  completed            Boolean  @default(false)
+  attendanceRate       Float    @default(0)
+  workCompletion       String   @default("Полностью")
+  documentationQuality String  @default("Среднее")
+  docsOnTime           Boolean  @default(false)
+  supervisorGrade      Int?
+  okLevel              String   @default("средний")
+  pkLevel              String   @default("средний")
+  supervisor           String   @default("")
+  laborDiscipline      String   @default("Соблюдены")
+  safetyCompliance     String   @default("Соблюдены")
+  createdById          String?
+  createdBy            User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt            DateTime @default(now())
+  @@index([academicYear, practiceName])
+  @@map("practices")
+}
+
+model GiaResult {
+  id             String   @id @default(uuid())
+  studentId      String
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYear   String
+  examType       String   @default("Демонстрационный экзамен")
+  examDate       DateTime?
+  admitted       Boolean  @default(true)
+  attended       Boolean  @default(true)
+  grade          Int?
+  honors         Boolean  @default(false)
+  diplomaReceived Boolean @default(true)
+  createdAt      DateTime @default(now())
+  @@index([academicYear])
+  @@map("gia_results")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
+
+model AttendanceRecord {
+  id             String   @id @default(uuid())
+  studentId      String
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  attendanceDate DateTime
+  subject        String   @default("")
+  hours          Int      @default(1)
+  present        Boolean  @default(true)
+  note           String   @default("")
+  createdById    String?
+  createdBy      User?    @relation("AttendanceCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now())
+  @@index([studentId, attendanceDate])
+  @@map("attendance_records")
+}
+
+model GroupRule {
+  id         String   @id @default(uuid())
+  pattern    String   @unique
+  specialty  String   @default("")
+  profile    String   @default("")
+  department String   @default("")
+  createdAt  DateTime @default(now())
+  @@map("group_rules")
+}

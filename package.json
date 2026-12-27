@@ -1,0 +1,23 @@
+{
+  "name": "edu-analytics-react",
+  "private": true,
+  "version": "2.7.4",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client && npm run build -w server",
+    "db:generate": "npm run db:generate -w server",
+    "db:migrate": "npm run db:migrate -w server",
+    "db:push": "npm run db:push -w server",
+    "setup:db": "npm run db:generate && npm run db:push",
+    "build:production": "npm run db:generate && npm run build",
+    "start:production": "npm run start -w server",
+    "db:seed": "npm run db:seed -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
